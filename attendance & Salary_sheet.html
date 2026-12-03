@@ -3360,7 +3360,7 @@
 
       // row.OT_Rate-কে auto-calculated rate দিয়ে বদলে দেয় (DB-তে লেখে না)।
       // সফল হলে নতুন rate, না হলে null রিটার্ন করে (আগের rate অপরিবর্তিত)।
-      function applyAutoOtRate(row, fallbackDateKey) {
+      function applyAutoOtRate(row, fallbackDateKey, workingDaysOverride = null) {
         if (!row || !_otHolidayDocs) return null;
         const m =
           String(row.OT_Date || "").match(/\d{4}-\d{2}-\d{2}/) ||
@@ -3371,7 +3371,10 @@
         if (!emp) return null;
         const salary = getSalaryAsOf(emp, dateStr);
         const d = new Date(`${dateStr}T00:00:00`);
-        const wd = _otWorkingDaysFor(d.getFullYear(), d.getMonth());
+        const wd =
+          Number(workingDaysOverride) > 0
+            ? Number(workingDaysOverride)
+            : _otWorkingDaysFor(d.getFullYear(), d.getMonth());
         if (!salary || !wd || wd <= 0) return null;
         const isDouble =
           d.getDay() === 0 ||
@@ -6835,7 +6838,7 @@
                   const otDate = new Date(row.OT_Date || df);
                   if (dFromVal && dToVal && (otDate < dFrom || otDate > dTo))
                     continue;
-                  applyAutoOtRate(row, df);
+                  applyAutoOtRate(row, df, workingDays);
                   workers[row.ID].otH += parseFloat(row.TOTAL_OT_HOURS) || 0;
                   workers[row.ID].otA +=
                     parseFloat(row.TOTAL_OT_HOURS || 0) *
