@@ -3514,8 +3514,8 @@
         el.textContent = n > 0 ? `(${n} selected)` : "";
       }
 
-      async function fetchRangeData(dFromVal, dToVal) {
-        const key = `${dFromVal}|${dToVal}`;
+      async function fetchRangeData(dFromVal, dToVal, workingDaysOverride = null) {
+        const key = `${dFromVal}|${dToVal}|${workingDaysOverride || "auto"}`;
         if (_attRangeCache[key]) return _attRangeCache[key];
         setStatus("loading", "⏳ Fetching attendance & OT...");
         const db = firebase.firestore();
@@ -3604,7 +3604,7 @@
               if (!otDateStr) continue;
               if (otDateStr < dFromVal || otDateStr > dToVal) continue;
               const id = String(row.ID).trim();
-              applyAutoOtRate(row, otDateStr);
+              applyAutoOtRate(row, otDateStr, workingDaysOverride);
               const otHrs = parseFloat(
                 row.TOTAL_OT_HOURS || row.Total_OT_Hours || 0,
               );
@@ -5733,11 +5733,15 @@
         win.document.write(loaderPageHTML(selected.length));
         try {
           if (!_cache.loaded) await preloadStaticData();
-          const rangeData = await fetchRangeData(dFromVal, dToVal);
           const workingDays =
             window._manualWD && window._manualWD > 0
               ? window._manualWD
               : await getWorkingDays(dFromVal);
+          const rangeData = await fetchRangeData(
+            dFromVal,
+            dToVal,
+            workingDays,
+          );
 
           // ✅ BONUS: একবার সব bonus data লোড করুন
           const rtdb = firebase.database();
@@ -5912,7 +5916,7 @@
                   <tr><td style="border:1px solid #e5e7eb;padding:1px 3px">Normal Working Day</td><td style="text-align:center;font-family:monospace;border:1px solid #e5e7eb;padding:1px 3px">${d.normalWorkDays}</td><td style="text-align:right;font-family:monospace;border:1px solid #e5e7eb;padding:1px 3px">${d.normalWork}</td></tr>
                   <tr><td style="border:1px solid #e5e7eb;padding:1px 3px">Holidays/Sundays</td><td style="text-align:center;font-family:monospace;border:1px solid #e5e7eb;padding:1px 3px">${d.holidayDays + d.sundayDays}</td><td style="text-align:right;font-family:monospace;border:1px solid #e5e7eb;padding:1px 3px">${d.holidaySundayPay}</td></tr>
                   <tr><td style="border:1px solid #e5e7eb;padding:1px 3px">SICK LEAVE / INJURY</td><td style="text-align:center;font-family:monospace;border:1px solid #e5e7eb;padding:1px 3px">${d.sickLeaveDays + d.injuryDays}</td><td style="text-align:right;font-family:monospace;border:1px solid #e5e7eb;padding:1px 3px">${d.leavePay}</td></tr>
-                  <tr><td style="border:1px solid #e5e7eb;padding:1px 3px">Fix Travelling</td><td style="border:1px solid #e5e7eb;padding:1px 3px"></td><td style="text-align:right;font-family:monospace;border:1px solid #e5e7eb;padding:1px 3px">${d.fTrv}</td></tr>
+                  <tr><td style="border:1px solid #e5e7eb;padding:1px 3px">End Of Year Bonus</td><td style="border:1px solid #e5e7eb;padding:1px 3px"></td><td style="text-align:right;font-family:monospace;border:1px solid #e5e7eb;padding:1px 3px">${d.fTrv}</td></tr>
                   <tr><td style="border:1px solid #e5e7eb;padding:1px 3px">Overtime Hrs</td><td style="text-align:center;font-family:monospace;border:1px solid #e5e7eb;padding:1px 3px">${d.overtimeHours}</td><td style="text-align:right;font-family:monospace;border:1px solid #e5e7eb;padding:1px 3px">${d.overtime}</td></tr>
                   <tr><td style="border:1px solid #e5e7eb;padding:1px 3px">Performance Bonus</td><td style="border:1px solid #e5e7eb;padding:1px 3px"></td><td style="text-align:right;font-family:monospace;border:1px solid #e5e7eb;padding:1px 3px">${d.pBonus}</td></tr>
                   <tr><td style="border:1px solid #e5e7eb;padding:1px 3px">Attendance Bonus</td><td style="border:1px solid #e5e7eb;padding:1px 3px"></td><td style="text-align:right;font-family:monospace;border:1px solid #e5e7eb;padding:1px 3px">${d.aBonus}</td></tr>                  <tr><td style="border:1px solid #e5e7eb;padding:1px 3px">P.R.G.F</td><td style="border:1px solid #e5e7eb;padding:1px 3px"></td><td style="text-align:right;font-family:monospace;border:1px solid #e5e7eb;padding:1px 3px">00</td></tr>
@@ -6106,11 +6110,15 @@
             }
           }
 
-          const rangeData = await fetchRangeData(dFromVal, dToVal);
           const workingDays =
             window._manualWD && window._manualWD > 0
               ? window._manualWD
               : await getWorkingDays(dFromVal);
+          const rangeData = await fetchRangeData(
+            dFromVal,
+            dToVal,
+            workingDays,
+          );
           const fTrv = parseFloat(fTrvVal) || 0;
           const d = await buildPayslipData(
             empId,
