@@ -3640,6 +3640,7 @@
         pBonus = 0,
         aBonus = 0,
         fTrv = 0,
+        manualOthers = null,
       ) {
         const emp = _cache.empMap[empId] || {
           id: empId,
@@ -3670,6 +3671,8 @@
         };
         const isCook = att.isCook;
         const totalOT = rangeData.otMap[empId] || 0;
+        const othersAmount =
+          manualOthers !== null ? manualOthers : att.others || 0;
         const totalAdvance = _cache.advMap[empId] || 0;
         const totalFine = _cache.fineMap[empId] || 0;
         const paidLeaveDays = (att.sickLeave || 0) + (att.injury || 0);
@@ -3698,7 +3701,7 @@
           holidayPay +
           sundayPay +
           totalOT +
-          (att.others || 0) +
+          othersAmount +
           pBonus +
           aBonus;
         // ✅ NPS/CSG basis = শুধু Basic (Normal Pay)
@@ -3779,7 +3782,7 @@
           injuryDays: att.injury || 0,
           overtimeHours: (rangeData.otHoursMap[empId] || 0),
           overtime: totalOT.toFixed(2),
-          others: (att.others || 0).toFixed(2),
+          others: othersAmount.toFixed(2),
           gross: gross.toFixed(2),
           csgEmp: csgEmp.toFixed(2),
           npsEmp: npsEmp.toFixed(2),
@@ -5793,7 +5796,8 @@
             // ✅ BONUS: এই employee-এর bonus হিসাব করুন
             let pBonus = 0,
               aBonus = 0,
-              fTrv = 0;
+              fTrv = 0,
+              manualOthers = null;
             if (
               bonusData[monthKey] &&
               typeof bonusData[monthKey] === "object"
@@ -5808,6 +5812,8 @@
                   pBonus += parseFloat(row.PERFORMANCE_BONUS) || 0;
                   aBonus += parseFloat(row.ATTENDANCE_BONUS) || 0;
                   fTrv += parseFloat(row.FIX_TRAVELLING) || 0;
+                  if (row.OTHERS !== undefined && row.OTHERS !== null)
+                    manualOthers = parseFloat(row.OTHERS) || 0;
                 }
               }
             }
@@ -5821,6 +5827,11 @@
               pBonus,
               aBonus,
               fTrv,
+              document.getElementById(`oth_${empId}`)
+                ? parseFloat(
+                    document.getElementById(`oth_${empId}`).value,
+                  ) || 0
+                : manualOthers,
             );
             allPages += `<div class="page">${buildOneSlip(d, period, "OFFICE COPY")}${buildOneSlip(d, period, "EMPLOYEE COPY")}</div>`;
             updateLoader(i + 1, selected.length, empId);
@@ -6044,7 +6055,13 @@
         </body></html>`;
       }
 
-      async function openSlipTab(empId, dFromVal, dToVal, fTrvVal = 0) {
+      async function openSlipTab(
+        empId,
+        dFromVal,
+        dToVal,
+        fTrvVal = 0,
+        manualOthersVal = null,
+      ) {
         const win = window.open("", "_blank");
         win.document.write(loaderPageHTML(1));
         try {
@@ -6078,7 +6095,8 @@
           const bonusSnap = await rtdb.ref("BONUS_ENTRY").once("value");
           const bonusData = bonusSnap.val() || {};
           let pBonus = 0,
-            aBonus = 0;
+            aBonus = 0,
+            manualOthers = null;
           const dFrom = new Date(dFromVal),
             dTo = new Date(dToVal);
           const _mNames = [
@@ -6106,6 +6124,8 @@
               if (bonusDate >= dFrom && bonusDate <= dTo) {
                 pBonus += parseFloat(row.PERFORMANCE_BONUS) || 0;
                 aBonus += parseFloat(row.ATTENDANCE_BONUS) || 0;
+                if (row.OTHERS !== undefined && row.OTHERS !== null)
+                  manualOthers = parseFloat(row.OTHERS) || 0;
               }
             }
           }
@@ -6129,6 +6149,9 @@
             pBonus,
             aBonus,
             fTrv,
+            manualOthersVal !== null && manualOthersVal !== undefined
+              ? parseFloat(manualOthersVal) || 0
+              : manualOthers,
           );
           const period = `${fmtDate(new Date(dFromVal))} TO ${fmtDate(new Date(dToVal))}`;
           const html = `<!doctype html><html><head>
@@ -7083,7 +7106,7 @@
               <td class="text-right" id="net_${id}"><strong>${net.toFixed(2)}</strong></td>
               <td style="text-align:center">
                 <div style="display:flex;gap:4px;justify-content:center">
-                  <button class="btn-payslip" onclick="openSlipTab('${w.id}','${dFromVal}','${dToVal}', document.getElementById('ftrv_${w.id}')?.value||0)">📄 Pay Slip</button>
+                  <button class="btn-payslip" onclick="openSlipTab('${w.id}','${dFromVal}','${dToVal}', document.getElementById('ftrv_${w.id}')?.value||0, document.getElementById('oth_${w.id}')?.value)">📄 Pay Slip</button>
                   <button class="btn-view"    onclick="openDetailsTab('${w.id}','${dFromVal}','${dToVal}')">👁️ View</button>
                 </div>
               </td>
