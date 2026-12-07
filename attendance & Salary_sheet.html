@@ -3555,7 +3555,7 @@
           if (isPaidPresentStatus(status)) rec.pres++;
           if (status === "SICK LEAVE") rec.sickLeave++;
           else if (status === "INJURY") rec.injury++;
-          if (d.REMARK === "NORMAL WORK") rec.norm++;
+          if (status === "PRESENT" && d.REMARK === "NORMAL WORK") rec.norm++;
           if ((parseFloat(d.HOLIDAY_WORK) || 0) > 0) {
             rec.holDays++;
             rec.holUnits += getRateMultiplier(id, d.DATE, HOLIDAY_RATE_MULTIPLIER);
